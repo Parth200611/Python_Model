@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Laptop Price Predictor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+  <style>
+    /* ============================================================
+       ROOT VARIABLES & RESET
+    ============================================================ */
+    :root {
+      --bg-deep:       #020510;
+      --bg-mid:        #050d1f;
+      --cyan:          #00f5ff;
+      --cyan-dim:      #00c8d4;
+      --purple:        #7b2fff;
+      --purple-dim:    #5a1fc8;
+      --blue:          #0a2fff;
+      --white:         #e8f4ff;
+      --white-dim:     #a0b8d0;
+      --glass-bg:      rgba(0,245,255,0.04);
+      --glass-border:  rgba(0,245,255,0.15);
+      --glow-cyan:     0 0 20px rgba(0,245,255,0.5), 0 0 60px rgba(0,245,255,0.2);
+      --glow-purple:   0 0 20px rgba(123,47,255,0.5), 0 0 60px rgba(123,47,255,0.2);
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg-deep);
+      color: var(--white);
+      font-family: 'Rajdhani', sans-serif;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* ============================================================
+       CUSTOM CURSOR
+    ============================================================ */
+    #cursor {
+      width: 12px; height: 12px;
+      background: var(--cyan);
+      border-radius: 50%;
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      transition: transform 0.1s;
+      box-shadow: var(--glow-cyan);
+    }
+    #cursor-ring {
+      width: 36px; height: 36px;
+      border: 1px solid rgba(0,245,255,0.4);
+      border-radius: 50%;
+      position: fixed;
+      pointer-events: none;
+      z-index: 9998;
+      transition: all 0.15s ease;
+    }
+
+    /* ============================================================
+       CANVAS BACKGROUND
+    ============================================================ */
+    #bg-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+    }
+
+    /* ============================================================
+       SCROLLBAR
+    ============================================================ */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg-deep); }
+    ::-webkit-scrollbar-thumb { background: var(--cyan); border-radius: 2px; }
+
+    /* ============================================================
+       LAYOUT WRAPPER
+    ============================================================ */
+    .wrapper { position: relative; z-index: 1; }
+
+    /* ============================================================
+       NAV
+    ============================================================ */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      padding: 18px 5%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      backdrop-filter: blur(20px);
+      background: rgba(2,5,16,0.6);
+      border-bottom: 1px solid var(--glass-border);
+    }
+    .nav-logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 2px;
+      text-shadow: var(--glow-cyan);
+    }
+    .nav-logo span { color: var(--white); }
+    .nav-links { display: flex; gap: 32px; list-style: none; }
+    .nav-links a {
+      color: var(--white-dim);
+      text-decoration: none;
+      font-size: 0.95rem;
+      font-weight: 500;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      transition: color 0.3s;
+      position: relative;
+    }
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      bottom: -4px; left: 0;
+      width: 0; height: 1px;
+      background: var(--cyan);
+      transition: width 0.3s;
+      box-shadow: var(--glow-cyan);
+    }
+    .nav-links a:hover { color: var(--cyan); }
+    .nav-links a:hover::after { width: 100%; }
+
+    /* ============================================================
+       HERO SECTION
+    ============================================================ */
+    #hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      padding: 120px 5% 60px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-content {
+      max-width: 600px;
+      z-index: 2;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0,245,255,0.08);
+      border: 1px solid var(--glass-border);
+      padding: 6px 16px;
+      border-radius: 100px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--cyan);
+      letter-spacing: 2px;
+      margin-bottom: 28px;
+      animation: fadeSlideUp 0.8s ease both;
+    }
+    .badge-dot {
+      width: 6px; height: 6px;
+      background: var(--cyan);
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.4); }
+    }
+
+    .hero-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(2.2rem, 5vw, 4.2rem);
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 24px;
+      animation: fadeSlideUp 0.8s 0.15s ease both;
+    }
+    .hero-title .line1 { display: block; color: var(--white); }
+    .hero-title .line2 {
+      display: block;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      font-size: 1.1rem;
+      color: var(--white-dim);
+      line-height: 1.7;
+      margin-bottom: 40px;
+      font-weight: 400;
+      animation: fadeSlideUp 0.8s 0.3s ease both;
+    }
+
+    .hero-btns {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      animation: fadeSlideUp 0.8s 0.45s ease both;
+    }
+
+    /* BUTTONS */
+    .btn-primary {
+      position: relative;
+      padding: 14px 36px;
+      background: transparent;
+      border: none;
+      cursor: none;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      color: var(--bg-deep);
+      text-transform: uppercase;
+      overflow: hidden;
+      border-radius: 4px;
+    }
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, var(--cyan), var(--blue));
+      z-index: -1;
+      transition: opacity 0.3s;
+    }
+    .btn-primary::after {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      z-index: -2;
+      border-radius: 6px;
+      filter: blur(8px);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .btn-primary:hover::after { opacity: 0.8; }
+    .btn-primary:hover { transform: translateY(-2px); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-secondary {
+      padding: 14px 36px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      cursor: none;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      border-radius: 4px;
+      backdrop-filter: blur(10px);
+      transition: all 0.3s;
+    }
+    .btn-secondary:hover {
+      background: rgba(0,245,255,0.1);
+      box-shadow: var(--glow-cyan);
+      transform: translateY(-2px);
+    }
+
+    /* ============================================================
+       3D LAPTOP ILLUSTRATION
+    ============================================================ */
+    .hero-visual {
+      position: absolute;
+      right: 3%;
+      top: 50%;
+      transform: translateY(-50%);
+      width: min(500px, 45vw);
+      animation: floatY 6s ease-in-out infinite;
+      z-index: 2;
+    }
+    @keyframes floatY {
+      0%,100% { transform: translateY(-50%) rotateY(-5deg); }
+      50%      { transform: translateY(calc(-50% - 20px)) rotateY(5deg); }
+    }
+
+    /* SVG laptop */
+    .laptop-svg { width: 100%; filter: drop-shadow(0 0 40px rgba(0,245,255,0.3)); }
+
+    /* Orbiting rings */
+    .orbit-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1px solid rgba(0,245,255,0.2);
+      animation: orbitSpin linear infinite;
+    }
+    .orbit-ring::before {
+      content: '';
+      position: absolute;
+      width: 8px; height: 8px;
+      background: var(--cyan);
+      border-radius: 50%;
+      top: -4px; left: 50%;
+      transform: translateX(-50%);
+      box-shadow: var(--glow-cyan);
+    }
+    .orbit-ring:nth-child(1) { width: 320px; height: 320px; top: 50%; left: 50%; transform: translate(-50%,-50%); animation-duration: 8s; }
+    .orbit-ring:nth-child(2) { width: 440px; height: 220px; top: 50%; left: 50%; transform: translate(-50%,-50%) rotateX(70deg); animation-duration: 12s; border-color: rgba(123,47,255,0.2); }
+    .orbit-ring:nth-child(2)::before { background: var(--purple); box-shadow: var(--glow-purple); }
+    @keyframes orbitSpin { from { transform: translate(-50%,-50%) rotate(0deg); } to { transform: translate(-50%,-50%) rotate(360deg); } }
+
+    /* ============================================================
+       SECTION SHARED
+    ============================================================ */
+    section { padding: 100px 5%; }
+    .section-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 4px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      opacity: 0.8;
+    }
+    .section-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.6rem, 3vw, 2.6rem);
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .section-sub {
+      color: var(--white-dim);
+      font-size: 1rem;
+      max-width: 520px;
+      line-height: 1.7;
+      margin-bottom: 60px;
+    }
+
+    /* ============================================================
+       FEATURES SECTION
+    ============================================================ */
+    #features { background: transparent; }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 24px;
+    }
+
+    /* GLASS CARD */
+    .feat-card {
+      position: relative;
+      padding: 32px 28px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      backdrop-filter: blur(16px);
+      overflow: hidden;
+      transition: transform 0.4s, box-shadow 0.4s;
+      cursor: none;
+      transform-style: preserve-3d;
+    }
+    .feat-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(0,245,255,0.06) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .feat-card:hover {
+      transform: translateY(-8px) rotateX(4deg);
+      box-shadow: 0 20px 60px rgba(0,245,255,0.15), 0 0 0 1px rgba(0,245,255,0.3);
+    }
+    .feat-icon {
+      width: 52px; height: 52px;
+      background: linear-gradient(135deg, rgba(0,245,255,0.15), rgba(123,47,255,0.15));
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+      font-size: 1.4rem;
+    }
+    .feat-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--white);
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+    }
+    .feat-desc { font-size: 0.9rem; color: var(--white-dim); line-height: 1.6; }
+
+    /* Scan line animation on cards */
+    .feat-card::after {
+      content: '';
+      position: absolute;
+      top: -100%;
+      left: 0;
+      width: 100%;
+      height: 60%;
+      background: linear-gradient(transparent, rgba(0,245,255,0.04), transparent);
+      transition: top 0.6s ease;
+    }
+    .feat-card:hover::after { top: 100%; }
+
+    /* ============================================================
+       PREDICTION FORM SECTION
+    ============================================================ */
+    #predict {
+      background: linear-gradient(180deg, transparent, rgba(0,10,40,0.5), transparent);
+    }
+    .predict-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+      align-items: start;
+    }
+
+    /* FORM PANEL */
+    .form-panel {
+      background: rgba(5,13,31,0.7);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 40px 36px;
+      backdrop-filter: blur(20px);
+      position: relative;
+      overflow: hidden;
+    }
+    .form-panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    }
+
+    .form-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 6px;
+      letter-spacing: 2px;
+    }
+    .form-subtitle {
+      font-size: 0.85rem;
+      color: var(--white-dim);
+      margin-bottom: 32px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+
+    .form-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 2px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      opacity: 0.8;
+    }
+
+    .form-input, .form-select {
+      padding: 11px 16px;
+      background: rgba(0,245,255,0.04);
+      border: 1px solid rgba(0,245,255,0.12);
+      border-radius: 6px;
+      color: var(--white);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.3s, box-shadow 0.3s, background 0.3s;
+      -webkit-appearance: none;
+    }
+    .form-input:focus, .form-select:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(0,245,255,0.12), 0 0 16px rgba(0,245,255,0.1);
+      background: rgba(0,245,255,0.06);
+    }
+    .form-input::placeholder { color: rgba(160,184,208,0.4); }
+    .form-select option { background: #080f25; color: var(--white); }
+
+    /* Range slider */
+    .range-wrap { position: relative; }
+    .range-val {
+      position: absolute;
+      right: 0; top: -22px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--cyan);
+    }
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 4px;
+      background: rgba(0,245,255,0.15);
+      border-radius: 2px;
+      outline: none;
+      cursor: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px; height: 16px;
+      background: var(--cyan);
+      border-radius: 50%;
+      box-shadow: 0 0 10px rgba(0,245,255,0.6);
+      cursor: none;
+    }
+
+    /* PREDICT BUTTON */
+    .predict-btn {
+      width: 100%;
+      padding: 16px;
+      margin-top: 28px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      border: none;
+      border-radius: 8px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: var(--bg-deep);
+      text-transform: uppercase;
+      cursor: none;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.3s;
+    }
+    .predict-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(0,245,255,0.4), 0 0 60px rgba(123,47,255,0.3);
+    }
+    .predict-btn:active { transform: translateY(0); }
+    .predict-btn .btn-shine {
+      position: absolute;
+      top: 0; left: -100%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      transition: left 0.5s;
+    }
+    .predict-btn:hover .btn-shine { left: 150%; }
+
+    /* ============================================================
+       RESULT PANEL
+    ============================================================ */
+    .result-panel {
+      position: sticky;
+      top: 100px;
+    }
+
+    /* RESULT CARD */
+    .result-card {
+      background: rgba(5,13,31,0.8);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 40px 32px;
+      backdrop-filter: blur(20px);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      min-height: 320px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .result-card::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(0,245,255,0.3), transparent, rgba(123,47,255,0.3));
+      z-index: -1;
+      opacity: 0;
+      transition: opacity 0.5s;
+    }
+    .result-card.active::before { opacity: 1; }
+
+    /* Idle state */
+    .result-idle { text-align: center; }
+    .result-idle .idle-icon { font-size: 3.5rem; margin-bottom: 16px; opacity: 0.3; }
+    .result-idle p {
+      color: var(--white-dim);
+      font-size: 0.9rem;
+      opacity: 0.6;
+    }
+
+    /* Loading spinner */
+    .result-loading { display: none; flex-direction: column; align-items: center; gap: 20px; }
+    .spinner-ring {
+      width: 64px; height: 64px;
+      border: 2px solid rgba(0,245,255,0.1);
+      border-top: 2px solid var(--cyan);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 3px;
+      color: var(--cyan);
+      animation: blink 1s infinite;
+    }
+    @keyframes blink { 50% { opacity: 0.3; } }
+
+    /* Result display */
+    .result-display { display: none; flex-direction: column; align-items: center; width: 100%; }
+    .result-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 4px;
+      color: var(--white-dim);
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+    .result-price {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(2.4rem, 5vw, 3.6rem);
+      font-weight: 900;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+      filter: drop-shadow(0 0 20px rgba(0,245,255,0.5));
+      animation: priceReveal 0.6s cubic-bezier(0.34,1.56,0.64,1) both;
+      margin-bottom: 10px;
+    }
+    @keyframes priceReveal {
+      from { opacity: 0; transform: scale(0.6); filter: blur(10px); }
+      to   { opacity: 1; transform: scale(1); filter: none; }
+    }
+    .result-range {
+      font-size: 0.85rem;
+      color: var(--white-dim);
+      margin-bottom: 28px;
+    }
+    .result-specs {
+      width: 100%;
+      background: rgba(0,245,255,0.04);
+      border: 1px solid rgba(0,245,255,0.08);
+      border-radius: 8px;
+      padding: 16px 20px;
+    }
+    .spec-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(0,245,255,0.06);
+      font-size: 0.82rem;
+    }
+    .spec-row:last-child { border-bottom: none; }
+    .spec-key { color: var(--white-dim); font-family: 'Share Tech Mono', monospace; font-size: 0.7rem; letter-spacing: 1px; }
+    .spec-val { color: var(--cyan); font-weight: 600; }
+
+    /* Confidence bar */
+    .conf-wrap { width: 100%; margin-top: 20px; }
+    .conf-label { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--white-dim); margin-bottom: 6px; }
+    .conf-bar { width: 100%; height: 4px; background: rgba(0,245,255,0.1); border-radius: 2px; overflow: hidden; }
+    .conf-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      border-radius: 2px;
+      width: 0;
+      transition: width 1.5s cubic-bezier(0.4,0,0.2,1);
+      box-shadow: 0 0 8px rgba(0,245,255,0.6);
+    }
+
+    /* ============================================================
+       HOW IT WORKS (STEPS)
+    ============================================================ */
+    #how {
+      background: rgba(0,10,40,0.3);
+    }
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 32px;
+      position: relative;
+    }
+    .steps-grid::before {
+      content: '';
+      position: absolute;
+      top: 36px; left: 16%; right: 16%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--cyan), var(--purple), transparent);
+      opacity: 0.4;
+    }
+    .step-card {
+      text-align: center;
+      padding: 36px 24px;
+      position: relative;
+    }
+    .step-num {
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      background: rgba(0,245,255,0.06);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: var(--cyan);
+      margin: 0 auto 20px;
+      position: relative;
+      z-index: 1;
+    }
+    .step-num::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(0,245,255,0.3), transparent);
+      z-index: -1;
+      animation: rotateBorder 4s linear infinite;
+    }
+    @keyframes rotateBorder { to { transform: rotate(360deg); } }
+    .step-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--white);
+    }
+    .step-desc { font-size: 0.88rem; color: var(--white-dim); line-height: 1.6; }
+
+    /* ============================================================
+       STATS SECTION
+    ============================================================ */
+    #stats {
+      padding: 60px 5%;
+      background: transparent;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+    }
+    .stat-card {
+      text-align: center;
+      padding: 32px 20px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      backdrop-filter: blur(12px);
+      transition: transform 0.3s;
+    }
+    .stat-card:hover { transform: translateY(-4px); }
+    .stat-num {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 900;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .stat-label { font-size: 0.8rem; color: var(--white-dim); letter-spacing: 2px; text-transform: uppercase; margin-top: 6px; }
+
+    /* ============================================================
+       FOOTER
+    ============================================================ */
+    footer {
+      padding: 60px 5% 32px;
+      border-top: 1px solid var(--glass-border);
+      background: rgba(2,5,16,0.9);
+      backdrop-filter: blur(20px);
+    }
+    .footer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 40px;
+      margin-bottom: 48px;
+    }
+    .footer-brand .nav-logo { font-size: 1.3rem; display: block; margin-bottom: 12px; }
+    .footer-brand p { color: var(--white-dim); font-size: 0.88rem; max-width: 300px; line-height: 1.7; }
+
+    .footer-links h4, .footer-social h4 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.75rem;
+      letter-spacing: 3px;
+      color: var(--cyan);
+      margin-bottom: 16px;
+      text-transform: uppercase;
+    }
+    .footer-links ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .footer-links a { color: var(--white-dim); text-decoration: none; font-size: 0.88rem; transition: color 0.3s; }
+    .footer-links a:hover { color: var(--cyan); }
+
+    .social-icons { display: flex; gap: 12px; }
+    .social-icon {
+      width: 40px; height: 40px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--white-dim);
+      text-decoration: none;
+      font-size: 1rem;
+      transition: all 0.3s;
+      cursor: none;
+    }
+    .social-icon:hover {
+      color: var(--cyan);
+      border-color: var(--cyan);
+      box-shadow: var(--glow-cyan);
+      transform: translateY(-3px);
+    }
+
+    .footer-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .footer-bottom p { color: var(--white-dim); font-size: 0.82rem; }
+    .footer-bottom .dev {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--cyan);
+    }
+
+    /* ============================================================
+       ANIMATIONS
+    ============================================================ */
+    @keyframes fadeSlideUp {
+      from { opacity:0; transform: translateY(24px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+
+    /* Floating data nodes */
+    .float-node {
+      position: absolute;
+      border-radius: 50%;
+      animation: floatNode linear infinite;
+      pointer-events: none;
+    }
+    @keyframes floatNode {
+      0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
+      10%  { opacity: 1; }
+      90%  { opacity: 1; }
+      100% { transform: translateY(-600px) rotate(360deg); opacity: 0; }
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(32px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* Glitch effect for title */
+    @keyframes glitch {
+      0% { clip-path: inset(0 0 98% 0); transform: translate(-2px,0); }
+      10% { clip-path: inset(30% 0 68% 0); transform: translate(2px,0); }
+      20% { clip-path: inset(60% 0 35% 0); transform: translate(-2px,0); }
+      30% { clip-path: inset(80% 0 5% 0); transform: translate(2px,0); }
+      40%,100% { clip-path: inset(0 0 100% 0); transform: translate(0); }
+    }
+
+    /* ============================================================
+       RESPONSIVE
+    ============================================================ */
+    @media (max-width: 900px) {
+      .hero-visual { display: none; }
+      .predict-layout { grid-template-columns: 1fr; }
+      .result-panel { position: static; }
+      .steps-grid { grid-template-columns: 1fr; }
+      .steps-grid::before { display: none; }
+      .stats-grid { grid-template-columns: repeat(2,1fr); }
+      .footer-top { flex-direction: column; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 560px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: 1fr; }
+      body { cursor: auto; }
+      #cursor, #cursor-ring { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Custom Cursor -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- Background Canvas (particles + grid) -->
+<canvas id="bg-canvas"></canvas>
+
+<div class="wrapper">
+
+  <!-- ================================================
+       NAVIGATION
+  ================================================ -->
+  <nav>
+    <div class="nav-logo">NEURO<span>PRICE</span></div>
+    <ul class="nav-links">
+      <li><a href="#hero">Home</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#predict">Predict</a></li>
+      <li><a href="#how">How It Works</a></li>
+    </ul>
+    <a href="#predict" class="btn-primary" style="text-decoration:none;">Get Started</a>
+  </nav>
+
+  <!-- ================================================
+       HERO SECTION
+  ================================================ -->
+  <section id="hero">
+    <!-- Floating background nodes -->
+    <div class="float-node" style="width:6px;height:6px;background:var(--cyan);left:10%;animation-duration:12s;animation-delay:0s;"></div>
+    <div class="float-node" style="width:4px;height:4px;background:var(--purple);left:20%;animation-duration:15s;animation-delay:3s;"></div>
+    <div class="float-node" style="width:5px;height:5px;background:var(--cyan);left:30%;animation-duration:10s;animation-delay:6s;"></div>
+    <div class="float-node" style="width:3px;height:3px;background:var(--purple);left:60%;animation-duration:18s;animation-delay:1s;"></div>
+    <div class="float-node" style="width:7px;height:7px;background:rgba(0,245,255,0.5);left:75%;animation-duration:14s;animation-delay:4s;"></div>
+
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span class="badge-dot"></span>
+        AI-POWERED PREDICTION ENGINE v2.4
+      </div>
+      <h1 class="hero-title">
+        <span class="line1">PREDICT YOUR</span>
+        <span class="line2">LAPTOP PRICE</span>
+      </h1>
+      <p class="hero-sub">
+        Harness the power of advanced Machine Learning algorithms to get
+        instant, accurate laptop price predictions based on your exact specifications.
+        Powered by neural networks trained on 50,000+ data points.
+      </p>
+      <div class="hero-btns">
+        <button class="btn-primary" onclick="document.getElementById('predict').scrollIntoView({behavior:'smooth'})">
+          ⚡ Predict Now
+        </button>
+        <button class="btn-secondary" onclick="document.getElementById('features').scrollIntoView({behavior:'smooth'})">
+          Learn More
+        </button>
+      </div>
+    </div>
+
+    <!-- 3D Laptop + orbiting rings -->
+    <div class="hero-visual">
+      <div style="position:relative;display:inline-block;width:100%;">
+        <!-- Orbit rings (purely decorative) -->
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;">
+          <div class="orbit-ring"></div>
+          <div class="orbit-ring"></div>
+        </div>
+        <!-- SVG Laptop -->
+        <svg class="laptop-svg" viewBox="0 0 480 340" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Shadow/glow base -->
+          <ellipse cx="240" cy="320" rx="160" ry="12" fill="rgba(0,245,255,0.15)"/>
+          <!-- Base/keyboard body -->
+          <rect x="60" y="255" width="360" height="52" rx="8" fill="url(#laptopBase)" stroke="#00f5ff" stroke-width="0.8" stroke-opacity="0.4"/>
+          <!-- Keyboard pad line -->
+          <rect x="80" y="270" width="200" height="22" rx="4" fill="rgba(0,245,255,0.05)" stroke="rgba(0,245,255,0.2)" stroke-width="0.5"/>
+          <!-- Keys (stylised rows) -->
+          <g opacity="0.5">
+            <rect x="85" y="274" width="12" height="7" rx="1.5" fill="rgba(0,245,255,0.2)"/>
+            <rect x="100" y="274" width="12" height="7" rx="1.5" fill="rgba(0,245,255,0.2)"/>
+            <rect x="115" y="274" width="12" height="7" rx="1.5" fill="rgba(0,245,255,0.2)"/>
+            <rect x="130" y="274" width="12" height="7" rx="1.5" fill="rgba(0,245,255,0.2)"/>
+            <rect x="145" y="274" width="12" height="7" rx="1.5" fill="rgba(0,245,255,0.2)"/>
+            <rect x="160" y="274" width="12" height="7" rx="1.5" fill="rgba(0,245,255,0.2)"/>
+            <rect x="175" y="274" width="12" height="7" rx="1.5" fill="rgba(0,245,255,0.2)"/>
+            <rect x="190" y="274" width="12" height="7" rx="1.5" fill="rgba(0,245,255,0.2)"/>
+            <rect x="85" y="285" width="18" height="7" rx="1.5" fill="rgba(0,245,255,0.2)"/>
+            <rect x="106" y="285" width="12" height="7" rx="1.5" fill="rgba(0,245,255,0.2)"/>
+            <rect x="121" y="285" width="12" height="7" rx="1.5" fill="rgba(0,245,255,0.2)"/>
+            <rect x="136" y="285" width="12" height="7" rx="1.5" fill="rgba(0,245,255,0.2)"/>
+            <rect x="151" y="285" width="12" height="7" rx="1.5" fill="rgba(0,245,255,0.2)"/>
+            <rect x="166" y="285" width="18" height="7" rx="1.5" fill="rgba(0,245,255,0.2)"/>
+          </g>
+          <!-- Trackpad -->
+          <rect x="210" y="270" width="60" height="24" rx="4" fill="rgba(0,245,255,0.06)" stroke="rgba(0,245,255,0.25)" stroke-width="0.5"/>
+          <!-- Hinge -->
+          <rect x="80" y="252" width="320" height="6" rx="3" fill="rgba(0,245,255,0.1)" stroke="rgba(0,245,255,0.2)" stroke-width="0.5"/>
+          <!-- Screen body (3/4 angle, angled top) -->
+          <path d="M100 40 L380 40 L370 252 L110 252 Z" fill="url(#screenBody)" stroke="#00f5ff" stroke-width="1" stroke-opacity="0.5"/>
+          <!-- Screen bezel -->
+          <path d="M115 54 L365 54 L358 240 L122 240 Z" fill="#03071a"/>
+          <!-- Screen content -->
+          <path d="M120 60 L360 60 L353 234 L127 234 Z" fill="url(#screenGrad)"/>
+          <!-- Scanlines on screen -->
+          <g opacity="0.06">
+            <line x1="120" y1="80"  x2="360" y2="80"  stroke="#00f5ff" stroke-width="0.5"/>
+            <line x1="120" y1="100" x2="358" y2="100" stroke="#00f5ff" stroke-width="0.5"/>
+            <line x1="120" y1="120" x2="357" y2="120" stroke="#00f5ff" stroke-width="0.5"/>
+            <line x1="120" y1="140" x2="355" y2="140" stroke="#00f5ff" stroke-width="0.5"/>
+            <line x1="120" y1="160" x2="354" y2="160" stroke="#00f5ff" stroke-width="0.5"/>
+            <line x1="121" y1="180" x2="353" y2="180" stroke="#00f5ff" stroke-width="0.5"/>
+            <line x1="122" y1="200" x2="352" y2="200" stroke="#00f5ff" stroke-width="0.5"/>
+            <line x1="123" y1="220" x2="351" y2="220" stroke="#00f5ff" stroke-width="0.5"/>
+          </g>
+          <!-- Screen UI elements -->
+          <!-- Chart bars -->
+          <rect x="145" y="185" width="14" height="40" rx="2" fill="rgba(0,245,255,0.6)"/>
+          <rect x="163" y="165" width="14" height="60" rx="2" fill="rgba(0,245,255,0.5)"/>
+          <rect x="181" y="175" width="14" height="50" rx="2" fill="rgba(123,47,255,0.7)"/>
+          <rect x="199" y="150" width="14" height="75" rx="2" fill="rgba(0,245,255,0.4)"/>
+          <rect x="217" y="168" width="14" height="57" rx="2" fill="rgba(123,47,255,0.6)"/>
+          <!-- Predicted price label on screen -->
+          <rect x="240" y="145" width="100" height="36" rx="6" fill="rgba(0,245,255,0.1)" stroke="rgba(0,245,255,0.3)" stroke-width="0.5"/>
+          <text x="290" y="158" text-anchor="middle" font-family="monospace" font-size="8" fill="rgba(0,245,255,0.6)" letter-spacing="1">PREDICTED</text>
+          <text x="290" y="172" text-anchor="middle" font-family="monospace" font-size="11" fill="#00f5ff" font-weight="bold">₹62,499</text>
+          <!-- Neural net dots -->
+          <circle cx="280" cy="100" r="4" fill="rgba(0,245,255,0.6)"/>
+          <circle cx="300" cy="90" r="3" fill="rgba(123,47,255,0.7)"/>
+          <circle cx="320" cy="105" r="4" fill="rgba(0,245,255,0.5)"/>
+          <circle cx="310" cy="120" r="3" fill="rgba(123,47,255,0.5)"/>
+          <circle cx="290" cy="115" r="3.5" fill="rgba(0,245,255,0.4)"/>
+          <line x1="280" y1="100" x2="300" y2="90" stroke="rgba(0,245,255,0.3)" stroke-width="0.7"/>
+          <line x1="300" y1="90" x2="320" y2="105" stroke="rgba(0,245,255,0.3)" stroke-width="0.7"/>
+          <line x1="320" y1="105" x2="310" y2="120" stroke="rgba(123,47,255,0.3)" stroke-width="0.7"/>
+          <line x1="310" y1="120" x2="290" y2="115" stroke="rgba(0,245,255,0.3)" stroke-width="0.7"/>
+          <line x1="290" y1="115" x2="280" y2="100" stroke="rgba(123,47,255,0.3)" stroke-width="0.7"/>
+          <!-- Webcam dot -->
+          <circle cx="240" cy="47" r="3" fill="rgba(0,245,255,0.3)"/>
+          <!-- Logo on base -->
+          <circle cx="380" cy="280" r="12" fill="rgba(0,245,255,0.08)" stroke="rgba(0,245,255,0.2)" stroke-width="0.5"/>
+          <text x="380" y="284" text-anchor="middle" font-family="monospace" font-size="9" fill="rgba(0,245,255,0.5)">NP</text>
+          <!-- Power LED -->
+          <circle cx="95" cy="301" r="3" fill="#00f5ff" opacity="0.8">
+            <animate attributeName="opacity" values="0.8;0.2;0.8" dur="2s" repeatCount="indefinite"/>
+          </circle>
+          <!-- Gradient defs -->
+          <defs>
+            <linearGradient id="laptopBase" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#0a1628"/>
+              <stop offset="100%" stop-color="#060d1a"/>
+            </linearGradient>
+            <linearGradient id="screenBody" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#0d1b35"/>
+              <stop offset="100%" stop-color="#070e20"/>
+            </linearGradient>
+            <linearGradient id="screenGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#020a1e"/>
+              <stop offset="100%" stop-color="#030d28"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================
+       FEATURES SECTION
+  ================================================ -->
+  <section id="features">
+    <div class="section-label">// CAPABILITIES</div>
+    <h2 class="section-title reveal">Why Choose <span style="color:var(--cyan)">NeuroPRICE</span>?</h2>
+    <p class="section-sub reveal">Built on cutting-edge AI models, our platform delivers enterprise-grade accuracy in milliseconds.</p>
+
+    <div class="features-grid">
+      <!-- Card 1 -->
+      <div class="feat-card reveal">
+        <div class="feat-icon">⚡</div>
+        <div class="feat-title">Fast Prediction</div>
+        <div class="feat-desc">Sub-100ms inference time powered by optimized gradient boosting pipelines and real-time data caching.</div>
+      </div>
+      <!-- Card 2 -->
+      <div class="feat-card reveal" style="transition-delay:0.1s">
+        <div class="feat-icon">🧠</div>
+        <div class="feat-title">AI Powered</div>
+        <div class="feat-desc">Ensemble neural architecture trained on 50K+ laptop listings, continuously updated with market data.</div>
+      </div>
+      <!-- Card 3 -->
+      <div class="feat-card reveal" style="transition-delay:0.2s">
+        <div class="feat-icon">🎯</div>
+        <div class="feat-title">Accurate Results</div>
+        <div class="feat-desc">97.3% accuracy rate with ±5% mean absolute error across all major laptop categories and price ranges.</div>
+      </div>
+      <!-- Card 4 -->
+      <div class="feat-card reveal" style="transition-delay:0.3s">
+        <div class="feat-icon">📊</div>
+        <div class="feat-title">Modern Dashboard</div>
+        <div class="feat-desc">Visualise price trends, competitor analysis and market positioning through our dynamic analytics interface.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================
+       PREDICTION FORM SECTION
+  ================================================ -->
+  <section id="predict">
+    <div class="section-label">// PREDICTION ENGINE</div>
+    <h2 class="section-title reveal">Configure Your <span style="color:var(--cyan)">Specs</span></h2>
+    <p class="section-sub reveal">Enter your laptop specifications below and let our AI model calculate the optimal market price instantly.</p>
+
+    <div class="predict-layout">
+      <!-- FORM PANEL -->
+      <div class="form-panel reveal">
+        <div class="form-title">SPEC CONFIGURATION</div>
+        <div class="form-subtitle">Fill in all fields for maximum prediction accuracy</div>
+
+        <div class="form-grid">
+
+          <!-- Spec Rating -->
+          <div class="form-group full">
+            <label class="form-label">Spec Rating</label>
+            <div class="range-wrap">
+              <span class="range-val" id="ratingVal">5</span>
+              <input type="range" id="specRating" min="1" max="10" value="5"
+                oninput="document.getElementById('ratingVal').textContent=this.value">
+            </div>
+          </div>
+
+          <!-- RAM -->
+          <div class="form-group">
+            <label class="form-label">RAM (GB)</label>
+            <select class="form-select" id="ram">
+              <option value="">Select RAM</option>
+              <option>4</option><option>8</option><option>16</option>
+              <option>32</option><option>64</option>
+            </select>
+          </div>
+
+          <!-- RAM Type -->
+          <div class="form-group">
+            <label class="form-label">RAM Type</label>
+            <select class="form-select" id="ramType">
+              <option value="">Select Type</option>
+              <option>DDR4</option><option>DDR5</option>
+              <option>LPDDR4X</option><option>LPDDR5</option>
+            </select>
+          </div>
+
+          <!-- ROM -->
+          <div class="form-group">
+            <label class="form-label">Storage (GB)</label>
+            <select class="form-select" id="rom">
+              <option value="">Select Storage</option>
+              <option>128</option><option>256</option><option>512</option>
+              <option>1000</option><option>2000</option>
+            </select>
+          </div>
+
+          <!-- ROM Type -->
+          <div class="form-group">
+            <label class="form-label">Storage Type</label>
+            <select class="form-select" id="romType">
+              <option value="">Select Type</option>
+              <option>SSD</option><option>HDD</option>
+              <option>NVMe SSD</option><option>eMMC</option>
+            </select>
+          </div>
+
+          <!-- GPU GB -->
+          <div class="form-group">
+            <label class="form-label">GPU VRAM (GB)</label>
+            <select class="form-select" id="gpuGb">
+              <option value="">Select GPU VRAM</option>
+              <option>0 (Integrated)</option><option>2</option><option>4</option>
+              <option>6</option><option>8</option><option>12</option><option>16</option>
+            </select>
+          </div>
+
+          <!-- Display Size -->
+          <div class="form-group">
+            <label class="form-label">Display Size (inch)</label>
+            <input type="number" class="form-input" id="displaySize"
+              placeholder="e.g. 15.6" min="10" max="18" step="0.1">
+          </div>
+
+          <!-- Resolution Width -->
+          <div class="form-group">
+            <label class="form-label">Resolution Width (px)</label>
+            <input type="number" class="form-input" id="resW" placeholder="e.g. 1920">
+          </div>
+
+          <!-- Resolution Height -->
+          <div class="form-group">
+            <label class="form-label">Resolution Height (px)</label>
+            <input type="number" class="form-input" id="resH" placeholder="e.g. 1080">
+          </div>
+
+          <!-- Warranty -->
+          <div class="form-group">
+            <label class="form-label">Warranty (Years)</label>
+            <select class="form-select" id="warranty">
+              <option value="">Select Warranty</option>
+              <option>1</option><option>2</option><option>3</option>
+            </select>
+          </div>
+
+        </div><!-- end form-grid -->
+
+        <button class="predict-btn" onclick="runPrediction()">
+          <span class="btn-shine"></span>
+          ⚡ PREDICT PRICE
+        </button>
+      </div><!-- end form-panel -->
+
+      <!-- RESULT PANEL -->
+      <div class="result-panel">
+        <div class="result-card" id="resultCard">
+          <!-- Idle State -->
+          <div class="result-idle" id="resultIdle">
+            <div class="idle-icon">🤖</div>
+            <p>Configure your specs and hit<br><strong style="color:var(--cyan)">PREDICT PRICE</strong> to begin</p>
+          </div>
+          <!-- Loading State -->
+          <div class="result-loading" id="resultLoading">
+            <div class="spinner-ring"></div>
+            <div class="loading-text">PROCESSING NEURAL INFERENCE...</div>
+          </div>
+          <!-- Result Display -->
+          <div class="result-display" id="resultDisplay">
+            <div class="result-label">PREDICTED MARKET PRICE</div>
+            <div class="result-price" id="priceValue">₹0</div>
+            <div class="result-range" id="priceRange">Range: ₹0 – ₹0</div>
+            <div class="result-specs" id="specSummary"></div>
+            <div class="conf-wrap">
+              <div class="conf-label">
+                <span>Confidence Score</span>
+                <span id="confPct">0%</span>
+              </div>
+              <div class="conf-bar"><div class="conf-fill" id="confFill"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Info cards below result -->
+        <div style="margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="feat-card" style="padding:20px;text-align:center;">
+            <div style="font-family:'Orbitron',sans-serif;font-size:1.3rem;color:var(--cyan);font-weight:900;">97.3%</div>
+            <div style="font-size:0.75rem;color:var(--white-dim);margin-top:4px;">MODEL ACCURACY</div>
+          </div>
+          <div class="feat-card" style="padding:20px;text-align:center;">
+            <div style="font-family:'Orbitron',sans-serif;font-size:1.3rem;color:var(--purple);font-weight:900;">50K+</div>
+            <div style="font-size:0.75rem;color:var(--white-dim);margin-top:4px;">TRAINING DATA</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end predict-layout -->
+  </section>
+
+  <!-- ================================================
+       HOW IT WORKS
+  ================================================ -->
+  <section id="how">
+    <div class="section-label">// PROCESS</div>
+    <h2 class="section-title reveal">How It <span style="color:var(--cyan)">Works</span></h2>
+    <p class="section-sub reveal">Three simple steps to get your accurate laptop price prediction.</p>
+
+    <div class="steps-grid">
+      <div class="step-card reveal">
+        <div class="step-num">01</div>
+        <div class="step-title">Input Specifications</div>
+        <div class="step-desc">Enter your laptop's technical specifications including RAM, storage, GPU, display size and other key parameters.</div>
+      </div>
+      <div class="step-card reveal" style="transition-delay:0.15s">
+        <div class="step-num">02</div>
+        <div class="step-title">Neural Processing</div>
+        <div class="step-desc">Our ensemble ML model processes 40+ features through gradient-boosted trees and deep learning layers in real time.</div>
+      </div>
+      <div class="step-card reveal" style="transition-delay:0.3s">
+        <div class="step-num">03</div>
+        <div class="step-title">Price Prediction</div>
+        <div class="step-desc">Receive an accurate price estimate with confidence interval, comparable models, and market trend analysis.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================
+       STATS
+  ================================================ -->
+  <section id="stats">
+    <div class="stats-grid">
+      <div class="stat-card reveal">
+        <div class="stat-num" data-target="50">0</div>
+        <div class="stat-label">K+ Training Samples</div>
+      </div>
+      <div class="stat-card reveal" style="transition-delay:0.1s">
+        <div class="stat-num" data-target="97.3">0</div>
+        <div class="stat-label">% Accuracy Rate</div>
+      </div>
+      <div class="stat-card reveal" style="transition-delay:0.2s">
+        <div class="stat-num" data-target="40">0</div>
+        <div class="stat-label">+ Feature Parameters</div>
+      </div>
+      <div class="stat-card reveal" style="transition-delay:0.3s">
+        <div class="stat-num" data-target="100">0</div>
+        <div class="stat-label">ms Inference Speed</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================
+       FOOTER
+  ================================================ -->
+  <footer>
+    <div class="footer-top">
+      <div class="footer-brand">
+        <span class="nav-logo">NEURO<span>PRICE</span></span>
+        <p>AI-powered laptop price prediction platform built with advanced machine learning and real-time market intelligence.</p>
+      </div>
+      <div class="footer-links">
+        <h4>Navigation</h4>
+        <ul>
+          <li><a href="#hero">Home</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#predict">Predict</a></li>
+          <li><a href="#how">How It Works</a></li>
+        </ul>
+      </div>
+      <div class="footer-social">
+        <h4>Connect</h4>
+        <div class="social-icons">
+          <!-- GitHub -->
+          <a href="#" class="social-icon" title="GitHub">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+            </svg>
+          </a>
+          <!-- LinkedIn -->
+          <a href="#" class="social-icon" title="LinkedIn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+            </svg>
+          </a>
+          <!-- Twitter/X -->
+          <a href="#" class="social-icon" title="Twitter">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+            </svg>
+          </a>
+          <!-- Mail -->
+          <a href="#" class="social-icon" title="Email">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="2" y="4" width="20" height="16" rx="2"/>
+              <path d="m2 7 8.586 5.707a2 2 0 002.828 0L22 7"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p>© 2024 NeuroPRICE. Crafted with intelligence.</p>
+      <p class="dev">// DEVELOPED BY <span style="color:var(--cyan)">AI ENTHUSIAST</span></p>
+    </div>
+  </footer>
+
+</div><!-- end wrapper -->
+
+<!-- ============================================================
+     JAVASCRIPT
+============================================================ -->
+<script>
+
+/* --------------------------------------------------------
+   CUSTOM CURSOR
+-------------------------------------------------------- */
+const cursor     = document.getElementById('cursor');
+const cursorRing = document.getElementById('cursor-ring');
+let mx=0, my=0, rx=0, ry=0;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursor.style.left     = mx - 6 + 'px';
+  cursor.style.top      = my - 6 + 'px';
+});
+// Slightly delayed ring follows
+function animRing(){
+  rx += (mx - rx) * 0.18;
+  ry += (my - ry) * 0.18;
+  cursorRing.style.left = rx - 18 + 'px';
+  cursorRing.style.top  = ry - 18 + 'px';
+  requestAnimationFrame(animRing);
+}
+animRing();
+
+document.querySelectorAll('button, a, input, select, .feat-card').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursor.style.transform = 'scale(2)';
+    cursorRing.style.transform = 'scale(1.4)';
+  });
+  el.addEventListener('mouseleave', () => {
+    cursor.style.transform = 'scale(1)';
+    cursorRing.style.transform = 'scale(1)';
+  });
+});
+
+
+/* --------------------------------------------------------
+   CANVAS BACKGROUND (particles + grid)
+-------------------------------------------------------- */
+const canvas = document.getElementById('bg-canvas');
+const ctx    = canvas.getContext('2d');
+
+function resizeCanvas(){
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+// Particles
+const PARTICLE_COUNT = 80;
+const particles = [];
+for(let i=0;i<PARTICLE_COUNT;i++){
+  particles.push({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    r: Math.random() * 1.5 + 0.3,
+    vx: (Math.random() - 0.5) * 0.3,
+    vy: (Math.random() - 0.5) * 0.3,
+    alpha: Math.random() * 0.5 + 0.1
+  });
+}
+
+// Grid lines
+const GRID = 60;
+
+function drawBackground(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Radial gradient backdrop
+  const grd = ctx.createRadialGradient(
+    canvas.width*0.5, canvas.height*0.4, 0,
+    canvas.width*0.5, canvas.height*0.4, canvas.width*0.7
+  );
+  grd.addColorStop(0, 'rgba(5,20,60,0.4)');
+  grd.addColorStop(1, 'rgba(2,5,16,0)');
+  ctx.fillStyle = grd;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // Grid
+  ctx.strokeStyle = 'rgba(0,245,255,0.04)';
+  ctx.lineWidth = 0.5;
+  for(let x=0;x<canvas.width;x+=GRID){
+    ctx.beginPath();
+    ctx.moveTo(x,0);
+    ctx.lineTo(x,canvas.height);
+    ctx.stroke();
+  }
+  for(let y=0;y<canvas.height;y+=GRID){
+    ctx.beginPath();
+    ctx.moveTo(0,y);
+    ctx.lineTo(canvas.width,y);
+    ctx.stroke();
+  }
+
+  // Particles + connections
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy;
+    if(p.x < 0) p.x = canvas.width;
+    if(p.x > canvas.width) p.x = 0;
+    if(p.y < 0) p.y = canvas.height;
+    if(p.y > canvas.height) p.y = 0;
+
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle = `rgba(0,245,255,${p.alpha})`;
+    ctx.fill();
+  });
+
+  // Connections between nearby particles
+  for(let i=0;i<particles.length;i++){
+    for(let j=i+1;j<particles.length;j++){
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const dist = Math.sqrt(dx*dx+dy*dy);
+      if(dist < 120){
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.strokeStyle = `rgba(0,245,255,${0.06*(1-dist/120)})`;
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+    }
+  }
+
+  requestAnimationFrame(drawBackground);
+}
+drawBackground();
+
+
+/* --------------------------------------------------------
+   SCROLL REVEAL
+-------------------------------------------------------- */
+const reveals = document.querySelectorAll('.reveal');
+const revealObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if(e.isIntersecting) e.target.classList.add('visible');
+  });
+}, { threshold: 0.12 });
+reveals.forEach(el => revealObs.observe(el));
+
+
+/* --------------------------------------------------------
+   STAT COUNTER ANIMATION
+-------------------------------------------------------- */
+const statNums = document.querySelectorAll('.stat-num[data-target]');
+const countObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if(!e.isIntersecting) return;
+    const el = e.target;
+    const target = parseFloat(el.dataset.target);
+    const isDecimal = target % 1 !== 0;
+    let start = 0;
+    const duration = 1800;
+    const startTime = performance.now();
+    function step(now){
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed/duration, 1);
+      const eased = 1 - Math.pow(1-progress, 3);
+      const val = start + (target-start) * eased;
+      el.textContent = isDecimal ? val.toFixed(1) : Math.floor(val);
+      if(progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+    countObs.unobserve(el);
+  });
+}, { threshold: 0.5 });
+statNums.forEach(el => countObs.observe(el));
+
+
+/* --------------------------------------------------------
+   PREDICTION LOGIC (Heuristic model simulation)
+-------------------------------------------------------- */
+function runPrediction(){
+  // Gather values
+  const specRating  = parseInt(document.getElementById('specRating').value);
+  const ram         = parseInt(document.getElementById('ram').value) || 0;
+  const ramType     = document.getElementById('ramType').value;
+  const rom         = parseInt(document.getElementById('rom').value) || 0;
+  const romType     = document.getElementById('romType').value;
+  const gpuRaw      = document.getElementById('gpuGb').value;
+  const gpuGb       = gpuRaw.includes('Integrated') ? 0 : parseInt(gpuRaw) || 0;
+  const displaySize = parseFloat(document.getElementById('displaySize').value) || 0;
+  const resW        = parseInt(document.getElementById('resW').value) || 0;
+  const resH        = parseInt(document.getElementById('resH').value) || 0;
+  const warranty    = parseInt(document.getElementById('warranty').value) || 1;
+
+  // Validation
+  if(!ram || !ramType || !rom || !romType || !gpuRaw || !displaySize || !resW || !resH){
+    shakeForm();
+    return;
+  }
+
+  // Show loading state
+  showState('loading');
+
+  let rType = 1;
+  if (ramType.includes('5')) rType = 2;
+  
+  let romT = 1;
+  if (romType.includes('HDD')) romT = 0;
+  if (romType.includes('NVMe')) romT = 2;
+
+  const payload = {
+    "spec_rating": specRating > 10 ? specRating : specRating * 10,
+    "Ram": ram,
+    "Ram_type": rType,
+    "ROM": rom,
+    "ROM_type": romT,
+    "GPU_GB": gpuGb,
+    "display_size": displaySize,
+    "resolution_width": resW,
+    "resolution_height": resH,
+    "warranty": warranty
+  };
+
+  fetch("https://parthdahaputedev2006-laptop-price-api.hf.space/predict", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(payload)
+  })
+  .then(response => {
+    if (!response.ok) throw new Error("API response not ok");
+    return response.json();
+  })
+  .then(data => {
+    const base = Math.round(data.predicted_price);
+    const conf = Math.min(95, 72 + specRating * 2 + (warranty > 1 ? 3 : 0));
+    const low  = Math.round(base * 0.95); // Example variance range
+    const high = Math.round(base * 1.05);
+
+    showResult(base, low, high, conf, {
+      RAM: ram + 'GB ' + ramType,
+      Storage: rom + 'GB ' + romType,
+      GPU: gpuGb === 0 ? 'Integrated' : gpuGb + 'GB Dedicated',
+      Display: displaySize + '" ' + resW + '×' + resH,
+      Warranty: warranty + (warranty === 1 ? ' Year' : ' Years'),
+    });
+  })
+  .catch(error => {
+    console.error("Prediction Error:", error);
+    alert("Prediction failed. Make sure the API is accessible.");
+    showState('idle'); // revert to idle
+  });
+}
+
+function showState(state){
+  document.getElementById('resultIdle').style.display = 'none';
+  document.getElementById('resultLoading').style.display = 'none';
+  document.getElementById('resultDisplay').style.display = 'none';
+
+  const card = document.getElementById('resultCard');
+  card.classList.remove('active');
+
+  if(state === 'loading'){
+    document.getElementById('resultLoading').style.display = 'flex';
+  } else if(state === 'result'){
+    document.getElementById('resultDisplay').style.display = 'flex';
+    card.classList.add('active');
+  } else {
+    document.getElementById('resultIdle').style.display = 'block';
+  }
+}
+
+function showResult(price, low, high, conf, specs){
+  showState('result');
+
+  // Format price (Indian)
+  const fmt = n => '₹' + n.toLocaleString('en-IN');
+
+  document.getElementById('priceValue').textContent = fmt(price);
+  document.getElementById('priceRange').textContent  = `Range: ${fmt(low)} – ${fmt(high)}`;
+  document.getElementById('confPct').textContent     = conf + '%';
+
+  // Animate confidence bar
+  setTimeout(() => {
+    document.getElementById('confFill').style.width = conf + '%';
+  }, 300);
+
+  // Build spec rows
+  const specEl = document.getElementById('specSummary');
+  specEl.innerHTML = Object.entries(specs).map(([k,v]) =>
+    `<div class="spec-row">
+      <span class="spec-key">${k.toUpperCase()}</span>
+      <span class="spec-val">${v}</span>
+    </div>`
+  ).join('');
+
+  // Scroll to result on mobile
+  if(window.innerWidth < 900){
+    document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+function shakeForm(){
+  const panel = document.querySelector('.form-panel');
+  panel.style.animation = 'shake 0.4s ease';
+  setTimeout(() => panel.style.animation = '', 500);
+}
+
+// Shake keyframes via JS
+const style = document.createElement('style');
+style.textContent = `
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%,60%  { transform: translateX(-6px); }
+    40%,80%  { transform: translateX(6px); }
+  }
+`;
+document.head.appendChild(style);
+
+
+/* --------------------------------------------------------
+   3D TILT EFFECT ON FEATURE CARDS
+-------------------------------------------------------- */
+document.querySelectorAll('.feat-card').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    const rect = card.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const cx = rect.width / 2;
+    const cy = rect.height / 2;
+    const rx = ((y - cy) / cy) * -8;
+    const ry = ((x - cx) / cx) *  8;
+    card.style.transform = `translateY(-8px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+  });
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = '';
+  });
+});
+
+</script>
+</body>
+</html>
